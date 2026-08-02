@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"os"
 	"slices"
 	"sort"
 	"strconv"
@@ -12,26 +14,40 @@ var operations = [3]string{"AVG", "SUM", "MED"}
 
 func main() {
 	numbersStrRaw := getStringNumbers()
-	numbersStrStripped := strings.TrimSpace(numbersStrRaw)
-	numbersRaw := strings.Split(numbersStrStripped, ",")
-	numbers, err := convertStrSliceToIntSlice(numbersRaw)
+	numbers, err := normalizeStrNumbers(numbersStrRaw)
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
+
+	if len(numbers) == 0 {
+		fmt.Println("Ошибка: вы не ввели ни одного числа.")
+		return
+	}
+
 	res, operation, err := chooseAndHandleOperation(numbers)
 	if err != nil {
 		fmt.Println(err)
 		return
 	}
-	fmt.Printf("Результат выполнения операции %s по заданному набору чисел %s: %d", operation, numbersStrStripped, res)
+	fmt.Printf("Результат выполнения операции %s по заданному набору чисел %v: %d\n", operation, numbers, res)
+}
+
+func normalizeStrNumbers(n string) ([]int, error) {
+	numbersRaw := strings.FieldsFunc(n, func(r rune) bool {
+		return r == ',' || r == ' '
+	})
+	numbers, err := convertStrSliceToIntSlice(numbersRaw)
+	return numbers, err
 }
 
 func getStringNumbers() string {
-	nums := ""
 	fmt.Println("Введите числа через запятую: ")
-	fmt.Scan(&nums)
-	return nums
+	scanner := bufio.NewScanner(os.Stdin)
+	if scanner.Scan() {
+		return scanner.Text()
+	}
+	return ""
 }
 
 func chooseAndHandleOperation(s []int) (int, string, error) {
@@ -58,12 +74,11 @@ func chooseAndHandleOperation(s []int) (int, string, error) {
 }
 
 func calculateAVG(numbers []int) int {
-	var res, sum int
+	var sum int
 	for _, v := range numbers {
 		sum += v
 	}
-	res = sum / len(numbers)
-	return res
+	return sum / len(numbers)
 }
 
 func calculateSUM(numbers []int) int {
@@ -90,7 +105,7 @@ func convertStrSliceToIntSlice(sliceStr []string) ([]int, error) {
 	for i, v := range sliceStr {
 		num, err := strconv.Atoi(v)
 		if err != nil {
-			return []int{}, fmt.Errorf("Ошибка конвертации элемента %s. Содержимое ошибки: %v\n", v, err)
+			return nil, fmt.Errorf("Ошибка конвертации элемента %s. Содержимое ошибки: %v", v, err)
 		}
 		res[i] = num
 	}
