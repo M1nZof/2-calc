@@ -10,7 +10,11 @@ import (
 	"strings"
 )
 
-var operations = [3]string{"AVG", "SUM", "MED"}
+var operations = map[string]func(nums []int) int{
+	"AVG": calculateAVG,
+	"SUM": calculateSUM,
+	"MED": calculateMED,
+}
 
 func main() {
 	numbersStrRaw := getStringNumbers()
@@ -52,25 +56,18 @@ func getStringNumbers() string {
 
 func chooseAndHandleOperation(s []int) (int, string, error) {
 	var operation string
-	availableOperations := strings.Join(operations[:], ", ")
+	var availableOperationsSlice []string
+	for op := range operations {
+		availableOperationsSlice = append(availableOperationsSlice, op)
+	}
+	availableOperations := strings.Join(availableOperationsSlice[:], ", ")
 	fmt.Printf("Введите операцию. Доступные операции - %s: ", availableOperations)
 	fmt.Scan(&operation)
-	if !slices.Contains(operations[:], operation) {
+	if !slices.Contains(availableOperationsSlice[:], operation) {
 		return 0, "", fmt.Errorf("Выбрана недопустимая операция. Доступные операции: %s", availableOperations)
 	}
-	if operation == operations[0] {
-		// AVG
-		res := calculateAVG(s)
-		return res, operation, nil
-	} else if operation == operations[1] {
-		// SUM
-		res := calculateSUM(s)
-		return res, operation, nil
-	} else {
-		// MED
-		res := calculateMED(s)
-		return res, operation, nil
-	}
+	res := operations[operation](s)
+	return res, operation, nil
 }
 
 func calculateAVG(numbers []int) int {
